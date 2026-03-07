@@ -1,0 +1,25 @@
+resources:
+  jobs:
+    transform_silver:
+      name: "${var.environment}-transform-silver"
+      description: "Run silver transformation pipeline"
+
+      schedule:
+        quartz_cron_expression: "0 30 2 * * ?"
+        timezone_id: "UTC"
+        pause_status: ${var.schedule_pause_status}
+
+      tags:
+        environment: ${var.environment}
+        layer: silver
+        managed_by: dab
+
+      tasks:
+        - task_key: run_silver_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.dlt_bronze_silver.id}
+            full_refresh: false
+
+      email_notifications:
+        on_failure:
+          - data-engineering-alerts@example.com

@@ -1,0 +1,25 @@
+resources:
+  jobs:
+    aggregate_gold:
+      name: "${var.environment}-aggregate-gold"
+      description: "Run gold aggregation pipeline"
+
+      schedule:
+        quartz_cron_expression: "0 0 4 * * ?"
+        timezone_id: "UTC"
+        pause_status: ${var.schedule_pause_status}
+
+      tags:
+        environment: ${var.environment}
+        layer: gold
+        managed_by: dab
+
+      tasks:
+        - task_key: run_gold_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.dlt_silver_gold.id}
+            full_refresh: false
+
+      email_notifications:
+        on_failure:
+          - data-engineering-alerts@example.com

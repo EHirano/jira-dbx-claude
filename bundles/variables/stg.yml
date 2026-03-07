@@ -1,0 +1,5 @@
+variables:
+  catalog_name: stg
+  environment: stg
+  schedule_pause_status: PAUSED
+  dlt_development_mode: "false"

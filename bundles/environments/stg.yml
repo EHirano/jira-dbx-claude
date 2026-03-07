@@ -1,0 +1,4 @@
+# Stg target overrides
+# schedule_pause_status: PAUSED (manual trigger only in stg)
+# dlt_development_mode: false (uses production-like clusters)
+# run_as: pipeline-svc-stg (service principal)

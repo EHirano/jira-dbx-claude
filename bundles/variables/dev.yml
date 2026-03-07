@@ -1,0 +1,5 @@
+variables:
+  catalog_name: dev
+  environment: dev
+  schedule_pause_status: PAUSED
+  dlt_development_mode: "true"

@@ -1,0 +1,59 @@
+name: CI — Terraform
+
+on:
+  pull_request:
+    branches:
+      - main
+      - staging
+      - develop
+    paths:
+      - "infra/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+  id-token: write
+
+jobs:
+  terraform-check:
+    name: Terraform fmt + validate + plan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [dev, stg]
+        layer: [aws, databricks]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.7"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive infra/
+
+      - name: Terraform init
+        working-directory: infra/${{ matrix.layer }}
+        run: terraform init -backend-config=env/${{ matrix.environment }}.backend.hcl -reconfigure -backend=false
+
+      - name: Terraform validate
+        working-directory: infra/${{ matrix.layer }}
+        run: terraform validate
+
+      - name: Terraform plan (PR comment)
+        uses: dflook/terraform-plan@v1
+        with:
+          path: infra/${{ matrix.layer }}
+          variables_file: infra/${{ matrix.layer }}/env/${{ matrix.environment }}.tfvars
+          backend_config: infra/${{ matrix.layer }}/env/${{ matrix.environment }}.backend.hcl
+          label: "${{ matrix.environment }}/${{ matrix.layer }}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}

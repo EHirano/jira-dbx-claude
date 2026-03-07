@@ -1,0 +1,9 @@
+# Dev target overrides — included from databricks.yml targets.dev
+# This file documents dev-specific configuration for reference.
+# Actual target config lives in databricks.yml targets section.
+
+# Dev pipeline behavior:
+# - mode: development (DLT pipelines get dev- prefix, won't affect prod)
+# - schedule_pause_status: PAUSED (jobs don't run automatically)
+# - dlt_development_mode: true (cheaper development clusters)
+# - catalog_name: dev (data isolated to dev catalog)

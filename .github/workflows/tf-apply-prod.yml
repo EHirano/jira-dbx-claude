@@ -1,0 +1,48 @@
+name: TF Apply — Production (Terraform only)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "infra/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  tf-apply-prod:
+    name: Terraform apply — prod
+    runs-on: ubuntu-latest
+    environment: prod  # requires manual approval gate
+    strategy:
+      matrix:
+        layer: [aws, databricks]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.7"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Terraform init + apply
+        working-directory: infra/${{ matrix.layer }}
+        run: |
+          terraform init -backend-config=env/prod.backend.hcl -reconfigure
+          terraform apply -var-file=env/prod.tfvars -auto-approve
+        env:
+          TF_VAR_databricks_account_id: ${{ secrets.DATABRICKS_ACCOUNT_ID }}
+          TF_VAR_databricks_external_id: ${{ secrets.DATABRICKS_EXTERNAL_ID }}
+          TF_VAR_unity_catalog_external_id: ${{ secrets.UNITY_CATALOG_EXTERNAL_ID }}
+          TF_VAR_databricks_host: ${{ secrets.DATABRICKS_HOST }}
+          TF_VAR_databricks_token: ${{ secrets.DATABRICKS_TOKEN }}
+          TF_VAR_uc_storage_credential_role_arn: ${{ secrets.UC_STORAGE_CREDENTIAL_ROLE_ARN }}
+          TF_VAR_raw_bucket_name: ${{ secrets.RAW_BUCKET_NAME }}
+          TF_VAR_checkpoints_bucket_name: ${{ secrets.CHECKPOINTS_BUCKET_NAME }}

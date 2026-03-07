@@ -1,0 +1,5 @@
+variables:
+  catalog_name: prod
+  environment: prod
+  schedule_pause_status: UNPAUSED
+  dlt_development_mode: "false"

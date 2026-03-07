@@ -1,0 +1,20 @@
+# CODEOWNERS
+# Each line is a file pattern followed by one or more owners.
+# Owners are automatically requested for review when someone opens a PR
+# that modifies code matching these patterns.
+
+# Default owners for everything
+* @data-engineering-team
+
+# Terraform changes require infra team review
+terraform/ @infra-team @data-engineering-team
+
+# Prod Terraform requires additional approval
+terraform/environments/prod/ @infra-team @platform-leads
+
+# GitHub Actions workflows require platform review
+.github/workflows/ @platform-leads
+
+# Root CLAUDE.md and settings require senior review
+CLAUDE.md @platform-leads
+.claude/settings.json @platform-leads

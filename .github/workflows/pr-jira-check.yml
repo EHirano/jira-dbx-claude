@@ -1,0 +1,20 @@
+name: PR — Jira Key Check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+jobs:
+  jira-key-check:
+    name: Enforce Jira key in PR title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR title contains Jira key
+        run: |
+          TITLE="${{ github.event.pull_request.title }}"
+          if [[ ! "$TITLE" =~ ^[A-Z]+-[0-9]+: ]]; then
+            echo "ERROR: PR title must start with a Jira key (e.g. 'PROJ-123: description')"
+            echo "Current title: $TITLE"
+            exit 1
+          fi
+          echo "OK: PR title contains Jira key"

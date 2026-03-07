@@ -1,0 +1,5 @@
+# Prod target overrides
+# schedule_pause_status: UNPAUSED (fully automated schedule)
+# dlt_development_mode: false
+# run_as: pipeline-svc-prod (service principal)
+# All changes require manual approval gate (GitHub Environment: prod)

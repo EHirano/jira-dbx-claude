@@ -1,0 +1,60 @@
+bundle:
+  name: jira-dbx-claude-pipelines
+
+workspace:
+  host: ${var.workspace_host}
+  root_path: /Shared/bundles/${bundle.name}
+
+include:
+  - resources/jobs/*.yml
+  - resources/pipelines/*.yml
+
+variables:
+  workspace_host:
+    description: Databricks workspace URL (e.g. https://adb-xxx.azuredatabricks.net)
+
+  catalog_name:
+    description: Unity Catalog catalog name
+    default: dev
+
+  environment:
+    description: Target environment name
+    default: dev
+
+  schedule_pause_status:
+    description: Whether scheduled jobs are paused (PAUSED in dev, UNPAUSED in prod)
+    default: PAUSED
+
+  dlt_development_mode:
+    description: Enable DLT development mode (true in dev, false in prod)
+    default: "true"
+
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog_name: dev
+      environment: dev
+      schedule_pause_status: PAUSED
+      dlt_development_mode: "true"
+
+  stg:
+    mode: staging
+    run_as:
+      service_principal_name: pipeline-svc-stg
+    variables:
+      catalog_name: stg
+      environment: stg
+      schedule_pause_status: PAUSED
+      dlt_development_mode: "false"
+
+  prod:
+    mode: production
+    run_as:
+      service_principal_name: pipeline-svc-prod
+    variables:
+      catalog_name: prod
+      environment: prod
+      schedule_pause_status: UNPAUSED
+      dlt_development_mode: "false"

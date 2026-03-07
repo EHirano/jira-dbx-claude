@@ -1,0 +1,33 @@
+resources:
+  pipelines:
+    dlt_bronze_silver:
+      name: "${var.environment}-dlt-bronze-silver"
+      description: "DLT pipeline: raw ingestion (Bronze) and cleansing (Silver)"
+      catalog: ${var.catalog_name}
+      target: bronze
+      development: ${var.dlt_development_mode}
+      channel: CURRENT
+      photon: false
+      continuous: false
+
+      clusters:
+        - label: default
+          autoscale:
+            min_workers: 1
+            max_workers: 4
+            mode: ENHANCED
+
+      libraries:
+        - file:
+            path: ../src/pipelines/bronze/ingest_source_b.py
+        - file:
+            path: ../src/pipelines/silver/clean_source_b.py
+
+      configuration:
+        environment: ${var.environment}
+        catalog_name: ${var.catalog_name}
+
+      tags:
+        environment: ${var.environment}
+        layer: bronze_silver
+        managed_by: dab
