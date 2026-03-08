@@ -1,0 +1,81 @@
+name: Deploy Bundle
+
+on:
+  push:
+    branches:
+      - develop
+      - staging
+      - main
+    paths:
+      - "bundles/**"
+      - "src/**"
+  workflow_run:
+    workflows: ["Terraform Apply"]
+    types: [completed]
+    branches:
+      - develop
+      - staging
+      - main
+
+jobs:
+  set-env:
+    name: Resolve environment
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    outputs:
+      env: ${{ steps.map.outputs.env }}
+    steps:
+      - id: map
+        run: |
+          BRANCH="${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_branch || github.ref_name }}"
+          case "$BRANCH" in
+            develop) echo "env=dev" >> "$GITHUB_OUTPUT" ;;
+            staging) echo "env=stg" >> "$GITHUB_OUTPUT" ;;
+            main)    echo "env=prod" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+  dab-deploy:
+    name: DAB deploy — ${{ needs.set-env.outputs.env }}
+    runs-on: ubuntu-latest
+    needs: set-env
+    environment: ${{ needs.set-env.outputs.env }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Bundle deploy
+        working-directory: bundles/
+        run: databricks bundle deploy --target ${{ needs.set-env.outputs.env }}
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+  notify-slack:
+    name: Notify Slack
+    runs-on: ubuntu-latest
+    needs: [set-env, dab-deploy]
+    if: always() && needs.set-env.outputs.env == 'prod'
+    steps:
+      - name: Post deployment result to Slack
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "text": "Production deploy ${{ needs.dab-deploy.result == 'success' && 'succeeded' || 'FAILED' }} — ${{ github.repository }}@${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
